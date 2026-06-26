@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CleanQuote — Instant Quote</title>
+<style>
+  :root{
+    --bg:#0a0f1c;
+    --surface:#121a2e;
+    --surface-2:#1a2440;
+    --border:#243150;
+    --border-soft:#1c2740;
+    --blue:#3b82f6;
+    --blue-dim:#1d4ed8;
+    --green:#22c55e;
+    --green-bg:rgba(34,197,94,0.08);
+    --text:#f1f5f9;
+    --text-dim:#8b97b3;
+    --text-faint:#5b6783;
+    --yellow:#fbbf24;
+    --radius:14px;
+    --radius-sm:10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+  }
+  .app{
+    width:100%;
+    max-width:900px;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    padding:20px 20px 110px;
+    position:relative;
+  }
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+  .back-btn{
+    width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:var(--surface);
+    color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;
+    font-size:18px;transition:background .15s, opacity .15s;
+  }
+  .back-btn:hover{background:var(--surface-2);}
+  .back-btn:disabled{opacity:0;pointer-events:none;}
+  .title-block{text-align:center;flex:1;}
+  .title-block .title{font-weight:700;font-size:16px;}
+  .title-block .subtitle{font-size:12px;color:var(--text-dim);margin-top:2px;}
+  .spacer40{width:40px;}
+  .progress-track{height:4px;background:var(--border-soft);border-radius:3px;display:flex;gap:4px;margin-bottom:18px;overflow:hidden;}
+  .progress-seg{flex:1;background:var(--border-soft);border-radius:3px;transition:background .25s;}
+  .progress-seg.done,.progress-seg.active{background:var(--blue);}
+  .steps-row{display:flex;justify-content:space-between;margin-bottom:28px;gap:4px;}
+  .step-pip{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;font-size:11px;color:var(--text-faint);cursor:default;}
+  .step-pip .dot{
+    width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    background:var(--surface);border:1px solid var(--border);font-size:12px;font-weight:700;color:var(--text-dim);
+  }
+  .step-pip.active .dot{background:var(--blue);border-color:var(--blue);color:white;}
+  .step-pip.active{color:var(--blue);font-weight:600;}
+  .step-pip.done .dot{background:var(--green);border-color:var(--green);color:#06270f;}
+  .step-pip.done{color:var(--green);}
+  .content{flex:1;}
+  h1.page-title{font-size:26px;margin:0 0 6px;font-weight:800;}
+  p.page-sub{margin:0 0 24px;color:var(--text-dim);font-size:14px;}
+  .section-label{font-size:13px;font-weight:700;color:var(--text-dim);margin:24px 0 12px;text-transform:uppercase;letter-spacing:.04em;}
+  .section-label:first-of-type{margin-top:0;}
+  .star-row{display:flex;align-items:center;gap:6px;color:var(--yellow);font-size:13px;font-weight:700;margin-bottom:12px;}
+  .grid-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+  @media(max-width:640px){.grid-cards{grid-template-columns:repeat(2,1fr);}}
+  .service-card{
+    background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);
+    padding:18px 16px;cursor:pointer;transition:.15s;display:flex;flex-direction:column;gap:8px;
+  }
+  .service-card:hover{border-color:var(--text-faint);}
+  .service-card.selected{border-color:var(--blue);background:rgba(59,130,246,0.08);}
+  .service-card .icon{font-size:26px;}
+  .service-card .name{font-weight:700;font-size:15px;}
+  .service-card .desc{font-size:12px;color:var(--text-dim);line-height:1.4;}
+  .pill-row{display:flex;flex-wrap:wrap;gap:10px;}
+  .pill{
+    padding:10px 18px;border-radius:24px;border:1.5px solid var(--border);background:var(--surface);
+    color:var(--text);font-size:14px;font-weight:600;cursor:pointer;transition:.15s;
+  }
+  .pill:hover{border-color:var(--text-faint);}
+  .pill.selected{background:var(--blue);border-color:var(--blue);color:white;}
+  .counter-row{display:flex;gap:16px;}
+  .counter-box{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;display:flex;flex-direction:column;gap:14px;}
+  .counter-box .label{font-size:13px;color:var(--text-dim);font-weight:600;}
+  .counter-controls{display:flex;align-items:center;justify-content:center;gap:24px;}
+  .counter-btn{
+    width:36px;height:36px;border-radius:50%;border:none;cursor:pointer;font-size:18px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;color:white;background:var(--text-faint);
+  }
+  .counter-btn.plus{background:var(--blue);}
+  .counter-btn:hover{opacity:0.85;}
+  .counter-val{font-size:20px;font-weight:800;min-width:24px;text-align:center;}
+  .condition-row{display:flex;gap:14px;flex-wrap:wrap;}
+  .condition-card{flex:1;min-width:150px;border:1.5px solid var(--border);border-radius:var(--radius);padding:16px;text-align:center;cursor:pointer;background:var(--surface);transition:.15s;}
+  .condition-card .ctitle{font-weight:700;font-size:15px;}
+  .condition-card .csub{font-size:12px;color:var(--text-dim);margin-top:4px;}
+  .condition-card.selected{border-color:var(--green);background:var(--green-bg);}
+  .condition-card.selected .ctitle{color:var(--green);}
+  .field{margin-top:18px;}
+  .field label{display:block;font-size:13px;font-weight:600;color:var(--text-dim);margin-bottom:8px;}
+  .field input, .field textarea, .field select{
+    width:100%;padding:13px 14px;border-radius:var(--radius-sm);border:1px solid var(--border);
+    background:var(--surface);color:var(--text);font-size:14px;font-family:inherit;
+  }
+  .field input::placeholder, .field textarea::placeholder{color:var(--text-faint);}
+  .field input:focus, .field textarea:focus, .field select:focus{outline:none;border-color:var(--blue);}
+  .field-row{display:flex;gap:14px;}
+  .field-row .field{flex:1;}
+  .addon-row{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--surface);
+    border:1.5px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px;cursor:pointer;transition:.15s;
+  }
+  .addon-row.selected{border-color:var(--blue);background:rgba(59,130,246,0.08);}
+  .addon-info .name{font-weight:700;font-size:14px;}
+  .addon-info .desc{font-size:12px;color:var(--text-dim);margin-top:3px;}
+  .addon-price{font-weight:700;color:var(--blue);font-size:14px;white-space:nowrap;}
+  .check-circle{width:22px;height:22px;border-radius:50%;border:2px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+  .addon-row.selected .check-circle{background:var(--blue);border-color:var(--blue);}
+  .addon-left{display:flex;align-items:center;gap:14px;}
+  .access-card{display:flex;align-items:center;gap:14px;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px;cursor:pointer;}
+  .access-card.selected{border-color:var(--blue);background:rgba(59,130,246,0.08);}
+  .access-card .aicon{font-size:22px;}
+  .access-card .atext .name{font-weight:700;font-size:14px;}
+  .access-card .atext .desc{font-size:12px;color:var(--text-dim);margin-top:2px;}
+  .summary-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;}
+  .summary-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border-soft);font-size:14px;}
+  .summary-row:last-child{border-bottom:none;}
+  .summary-row .lbl{color:var(--text-dim);}
+  .summary-row .val{font-weight:600;}
+  .summary-total{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:16px;border-top:1.5px solid var(--border);}
+  .summary-total .lbl{font-size:15px;font-weight:700;}
+  .summary-total .val{font-size:26px;font-weight:800;color:var(--blue);}
+  .confirm-wrap{text-align:center;padding:40px 10px;}
+  .confirm-check{
+    width:70px;height:70px;border-radius:50%;background:var(--green-bg);border:2px solid var(--green);color:var(--green);
+    display:flex;align-items:center;justify-content:center;font-size:34px;margin:0 auto 24px;
+  }
+  .confirm-ref{display:inline-block;margin-top:14px;padding:8px 16px;border-radius:8px;background:var(--surface);border:1px solid var(--border);font-family:monospace;font-size:14px;}
+  .bottombar{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:linear-gradient(180deg, rgba(10,15,28,0), var(--bg) 30%);padding:20px 20px 24px;}
+  .bottombar-inner{width:100%;max-width:900px;background:var(--surface-2);border:1px solid var(--border);border-radius:16px;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:20px;}
+  .live-quote .lq-label{font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.03em;}
+  .live-quote .lq-value{font-size:18px;font-weight:800;color:var(--blue);margin-top:2px;}
+  .continue-btn{
+    background:var(--blue);color:white;border:none;border-radius:12px;padding:14px 28px;font-size:15px;font-weight:700;
+    cursor:pointer;display:flex;align-items:center;gap:8px;transition:.15s;
+  }
+  .continue-btn:hover{background:var(--blue-dim);}
+  .continue-btn:disabled{opacity:.5;cursor:not-allowed;}
+  .hint{font-size:12px;color:var(--text-faint);margin-top:8px;}
+  .error-banner{
+    background:rgba(239,68,68,0.1);border:1px solid #ef4444;color:#fca5a5;border-radius:10px;
+    padding:12px 14px;font-size:13px;margin-bottom:18px;display:none;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="topbar">
+    <button class="back-btn" id="backBtn" onclick="goBack()">&#8592;</button>
+    <div class="title-block">
+      <div class="title">Instant Quote</div>
+      <div class="subtitle" id="stepLabel">Step 1 of 8</div>
+    </div>
+    <div class="spacer40"></div>
+  </div>
+
+  <div class="progress-track" id="progressTrack"></div>
+  <div class="steps-row" id="stepsRow"></div>
+  <div class="error-banner" id="errorBanner"></div>
+
+  <div class="content" id="content"></div>
+</div>
+
+<div class="bottombar" id="bottombar">
+  <div class="bottombar-inner">
+    <div class="live-quote">
+      <div class="lq-label">Live Quote</div>
+      <div class="lq-value" id="lqValue">Select a service</div>
+    </div>
+    <button class="continue-btn" id="continueBtn" onclick="goNext()">Continue &#8594;</button>
+  </div>
+</div>
+
+<script>
+/* ---------- Data ---------- */
+const STEP_NAMES = ["Service","Property","Add-Ons","Schedule","Access","Quote","Sign Up","Confirmed"];
+
+const SERVICES = [
+  {id:"eot", icon:"🏠", name:"End of Tenancy", desc:"Full move-out deep clean with guarantee", popular:true, min:120, max:160},
+  {id:"deep", icon:"✨", name:"Deep Clean", desc:"Intensive top-to-bottom clean", popular:true, min:80, max:110},
+  {id:"airbnb", icon:"🛎️", name:"Airbnb Turnover", desc:"Fast between-guest turnaround", popular:true, min:50, max:70},
+  {id:"regular", icon:"🔄", name:"Regular Clean", desc:"Weekly, fortnightly or monthly", popular:false, min:25, max:35},
+  {id:"office", icon:"🏢", name:"Office Clean", desc:"Commercial & meeting room clean", popular:false, min:60, max:90},
+  {id:"emergency", icon:"⚡", name:"Emergency Clean", desc:"Same-day urgent cleans", popular:false, min:70, max:100},
+  {id:"student", icon:"🎓", name:"Student / HMO", desc:"End-of-year & HMO specialist", popular:false, min:90, max:130},
+];
+
+const PROPERTY_TYPES = ["Flat","House","Studio","Office","HMO","Airbnb"];
+
+const CONDITIONS = [
+  {id:"good", title:"Good", sub:"Recently maintained", mult:1.0},
+  {id:"average", title:"Average", sub:"Normal wear and tear", mult:1.15},
+  {id:"soiled", title:"Soiled", sub:"Heavily dirty/neglected", mult:1.35},
+];
+
+const ADDONS = [
+  {id:"oven", name:"Oven Clean", desc:"Inside & out, racks degreased", min:15, max:20},
+  {id:"fridge", name:"Fridge Clean", desc:"Interior clean & sanitised", min:10, max:15},
+  {id:"carpet", name:"Carpet Clean", desc:"Steam clean, per room", min:20, max:30},
+  {id:"windows", name:"Interior Windows", desc:"Glass & sills, inside only", min:15, max:20},
+  {id:"cabinets", name:"Inside Cabinets", desc:"Kitchen cupboards wiped down", min:10, max:15},
+  {id:"walls", name:"Wall Spot Cleaning", desc:"Marks & scuffs removed", min:10, max:15},
+];
+
+const ACCESS_OPTIONS = [
+  {id:"home", icon:"🏠", name:"I'll be home", desc:"Let the cleaner in yourself"},
+  {id:"key", icon:"🔑", name:"Key with neighbour/concierge", desc:"Someone else will let them in"},
+  {id:"lockbox", icon:"🔒", name:"Lockbox / smart lock", desc:"Provide a code on the day"},
+  {id:"landlord", icon:"📋", name:"Landlord/agent has keys", desc:"Access arranged separately"},
+];
+
+const FREQUENCIES = ["One-off","Weekly","Fortnightly","Monthly"];
+
+/* ---------- State ---------- */
+let step = 1;
+let submitting = false;
+const state = {
+  service: null, propertyType: null, bedrooms: 1, bathrooms: 1, condition: "good",
+  address: "", addons: [], frequency: "One-off", date: "", time: "", access: null,
+  name: "", email: "", phone: "",
+};
+let lastRef = null;
+
+/* ---------- Pricing ---------- */
+function calcQuote(){
+  if(!state.service) return null;
+  const svc = SERVICES.find(s=>s.id===state.service);
+  let min = svc.min, max = svc.max;
+  const extraBeds = Math.max(0, state.bedrooms - 1);
+  const extraBaths = Math.max(0, state.bathrooms - 1);
+  min += extraBeds*8 + extraBaths*5;
+  max += extraBeds*12 + extraBaths*8;
+  const cond = CONDITIONS.find(c=>c.id===state.condition) || CONDITIONS[0];
+  min *= cond.mult; max *= cond.mult;
+  state.addons.forEach(id=>{
+    const a = ADDONS.find(x=>x.id===id);
+    if(a){ min += a.min; max += a.max; }
+  });
+  if(state.frequency === "Weekly"){ min*=0.85; max*=0.85; }
+  else if(state.frequency === "Fortnightly"){ min*=0.92; max*=0.92; }
+  else if(state.frequency === "Monthly"){ min*=0.96; max*=0.96; }
+  return {min: Math.round(min), max: Math.round(max)};
+}
+function fmtMoney(n){ return "£" + n.toFixed(2); }
+function updateLiveQuote(){
+  const q = calcQuote();
+  const lq = document.getElementById("lqValue");
+  if(!q){ lq.textContent = "Select a service"; return; }
+  lq.textContent = `${fmtMoney(q.min)} – ${fmtMoney(q.max)}`;
+}
+
+/* ---------- Navigation ---------- */
+function canContinue(){
+  switch(step){
+    case 1: return !!state.service;
+    case 2: return !!state.propertyType && state.address.trim().length>2;
+    case 3: return true;
+    case 4: return !!state.date && !!state.time;
+    case 5: return !!state.access;
+    case 6: return true;
+    case 7: return state.name.trim() && state.email.trim().includes("@") && state.phone.trim();
+    case 8: return false;
+    default: return true;
+  }
+}
+
+function showError(msg){
+  const el = document.getElementById("errorBanner");
+  if(!msg){ el.style.display="none"; el.textContent=""; return; }
+  el.style.display="block";
+  el.textContent = msg;
+}
+
+async function goNext(){
+  if(submitting) return;
+  if(!canContinue()) return;
+  showError(null);
+  if(step === 7){
+    await submitBooking();
+    return;
+  }
+  if(step < 8){ step++; render(); }
+}
+function goBack(){
+  if(submitting) return;
+  if(step > 1){ step--; showError(null); render(); }
+}
+
+/* ---------- Submission ---------- */
+async function submitBooking(){
+  submitting = true;
+  const btn = document.getElementById("continueBtn");
+  btn.disabled = true;
+  btn.textContent = "Sending...";
+
+  const q = calcQuote();
+  const svc = SERVICES.find(s=>s.id===state.service);
+  const cond = CONDITIONS.find(c=>c.id===state.condition);
+  const accessOpt = ACCESS_OPTIONS.find(a=>a.id===state.access);
+
+  const payload = {
+    name: state.name,
+    email: state.email,
+    phone: state.phone,
+    service: svc ? svc.name : state.service,
+    propertyType: state.propertyType,
+    bedrooms: state.bedrooms,
+    bathrooms: state.bathrooms,
+    condition: cond ? cond.title : state.condition,
+    addons: state.addons.map(id => (ADDONS.find(a=>a.id===id)||{}).name).filter(Boolean),
+    frequency: state.frequency,
+    date: state.date,
+    time: state.time,
+    address: state.address,
+    access: accessOpt ? accessOpt.name : state.access,
+    quoteRange: q ? `${fmtMoney(q.min)} - ${fmtMoney(q.max)}` : "",
+  };
+
+  try{
+    const res = await fetch("/api/submit-quote", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(payload),
+    });
+    const result = await res.json().catch(()=>({}));
+    if(!res.ok || !result.success){
+      throw new Error(result.error || "Something went wrong. Please try again.");
+    }
+    lastRef = result.ref || null;
+    submitting = false;
+    step = 8;
+    render();
+  } catch(err){
+    submitting = false;
+    showError("Couldn't submit your booking: " + err.message);
+    btn.disabled = !canContinue();
+    btn.textContent = "Confirm booking →";
+  }
+}
+
+/* ---------- Renderers per step ---------- */
+function renderStep1(){
+  const popular = SERVICES.filter(s=>s.popular);
+  return `
+    <h1 class="page-title">What do you need cleaned?</h1>
+    <p class="page-sub">Choose a service to get your instant quote</p>
+    <div class="star-row">★ Most Popular</div>
+    <div class="grid-cards">${popular.map(cardHtml).join("")}</div>
+    <div class="section-label">All Services</div>
+    <div class="grid-cards">${SERVICES.map(cardHtml).join("")}</div>
+  `;
+  function cardHtml(s){
+    return `<div class="service-card ${state.service===s.id?'selected':''}" onclick="selectService('${s.id}')">
+      <div class="icon">${s.icon}</div>
+      <div class="name">${s.name}</div>
+      <div class="desc">${s.desc}</div>
+    </div>`;
+  }
+}
+function selectService(id){ state.service=id; render(); }
+
+function renderStep2(){
+  return `
+    <h1 class="page-title">Property details</h1>
+    <p class="page-sub">Help us give you an accurate quote</p>
+    <div class="section-label">Property Type</div>
+    <div class="pill-row">
+      ${PROPERTY_TYPES.map(t=>`<div class="pill ${state.propertyType===t?'selected':''}" onclick="selectPropertyType('${t}')">${t}</div>`).join("")}
+    </div>
+    <div class="section-label">Size</div>
+    <div class="counter-row">
+      <div class="counter-box">
+        <div class="label">Bedrooms</div>
+        <div class="counter-controls">
+          <button class="counter-btn minus" onclick="adjustCount('bedrooms',-1)">−</button>
+          <div class="counter-val">${state.bedrooms}</div>
+          <button class="counter-btn plus" onclick="adjustCount('bedrooms',1)">+</button>
+        </div>
+      </div>
+      <div class="counter-box">
+        <div class="label">Bathrooms</div>
+        <div class="counter-controls">
+          <button class="counter-btn minus" onclick="adjustCount('bathrooms',-1)">−</button>
+          <div class="counter-val">${state.bathrooms}</div>
+          <button class="counter-btn plus" onclick="adjustCount('bathrooms',1)">+</button>
+        </div>
+      </div>
+    </div>
+    <div class="section-label">Property Condition</div>
+    <div class="condition-row">
+      ${CONDITIONS.map(c=>`
+        <div class="condition-card ${state.condition===c.id?'selected':''}" onclick="selectCondition('${c.id}')">
+          <div class="ctitle">${c.title}</div>
+          <div class="csub">${c.sub}</div>
+        </div>`).join("")}
+    </div>
+    <div class="field">
+      <label>Address</label>
+      <input type="text" placeholder="Property address" value="${state.address}" oninput="state.address=this.value; updateContinueState();">
+    </div>
+  `;
+}
+function selectPropertyType(t){ state.propertyType=t; render(); }
+function adjustCount(key, delta){
+  state[key] = Math.max(key==="bedrooms"?0:1, Math.min(10, state[key]+delta));
+  render();
+}
+function selectCondition(id){ state.condition=id; render(); }
+
+function renderStep3(){
+  return `
+    <h1 class="page-title">Anything extra?</h1>
+    <p class="page-sub">Add optional extras to your clean</p>
+    ${ADDONS.map(a=>`
+      <div class="addon-row ${state.addons.includes(a.id)?'selected':''}" onclick="toggleAddon('${a.id}')">
+        <div class="addon-left">
+          <div class="check-circle">${state.addons.includes(a.id)?'✓':''}</div>
+          <div class="addon-info">
+            <div class="name">${a.name}</div>
+            <div class="desc">${a.desc}</div>
+          </div>
+        </div>
+        <div class="addon-price">+${fmtMoney(a.min)}–${fmtMoney(a.max)}</div>
+      </div>
+    `).join("")}
+  `;
+}
+function toggleAddon(id){
+  const i = state.addons.indexOf(id);
+  if(i>-1) state.addons.splice(i,1); else state.addons.push(id);
+  render();
+}
+
+function renderStep4(){
+  return `
+    <h1 class="page-title">When works for you?</h1>
+    <p class="page-sub">Pick a date, time and how often</p>
+    <div class="section-label">Frequency</div>
+    <div class="pill-row">
+      ${FREQUENCIES.map(f=>`<div class="pill ${state.frequency===f?'selected':''}" onclick="selectFrequency('${f}')">${f}</div>`).join("")}
+    </div>
+    <div class="field-row" style="margin-top:24px;">
+      <div class="field">
+        <label>Date</label>
+        <input type="date" value="${state.date}" oninput="state.date=this.value; updateContinueState();">
+      </div>
+      <div class="field">
+        <label>Preferred time</label>
+        <input type="time" value="${state.time}" oninput="state.time=this.value; updateContinueState();">
+      </div>
+    </div>
+  `;
+}
+function selectFrequency(f){ state.frequency=f; render(); }
+
+function renderStep5(){
+  return `
+    <h1 class="page-title">How will we get in?</h1>
+    <p class="page-sub">Let us know how the cleaner can access the property</p>
+    ${ACCESS_OPTIONS.map(a=>`
+      <div class="access-card ${state.access===a.id?'selected':''}" onclick="selectAccess('${a.id}')">
+        <div class="aicon">${a.icon}</div>
+        <div class="atext">
+          <div class="name">${a.name}</div>
+          <div class="desc">${a.desc}</div>
+        </div>
+      </div>
+    `).join("")}
+  `;
+}
+function selectAccess(id){ state.access=id; render(); }
+
+function renderStep6(){
+  const q = calcQuote();
+  const svc = SERVICES.find(s=>s.id===state.service);
+  const cond = CONDITIONS.find(c=>c.id===state.condition);
+  return `
+    <h1 class="page-title">Your quote</h1>
+    <p class="page-sub">Here's a summary before you confirm</p>
+    <div class="summary-card">
+      <div class="summary-row"><div class="lbl">Service</div><div class="val">${svc?svc.name:'—'}</div></div>
+      <div class="summary-row"><div class="lbl">Property</div><div class="val">${state.propertyType||'—'}, ${state.bedrooms} bed / ${state.bathrooms} bath</div></div>
+      <div class="summary-row"><div class="lbl">Condition</div><div class="val">${cond.title}</div></div>
+      <div class="summary-row"><div class="lbl">Add-ons</div><div class="val">${state.addons.length ? state.addons.map(id=>ADDONS.find(a=>a.id===id).name).join(", ") : 'None'}</div></div>
+      <div class="summary-row"><div class="lbl">Frequency</div><div class="val">${state.frequency}</div></div>
+      <div class="summary-row"><div class="lbl">Date & time</div><div class="val">${state.date||'—'} ${state.time||''}</div></div>
+      <div class="summary-row"><div class="lbl">Address</div><div class="val">${state.address||'—'}</div></div>
+      <div class="summary-total">
+        <div class="lbl">Estimated total</div>
+        <div class="val">${q?`${fmtMoney(q.min)} – ${fmtMoney(q.max)}`:'—'}</div>
+      </div>
+    </div>
+    <p class="hint">Final price confirmed after a quick check, based on exact condition on the day.</p>
+  `;
+}
+
+function renderStep7(){
+  return `
+    <h1 class="page-title">Almost there</h1>
+    <p class="page-sub">Enter your details to confirm your booking</p>
+    <div class="field">
+      <label>Full name</label>
+      <input type="text" placeholder="Jane Doe" value="${state.name}" oninput="state.name=this.value; updateContinueState();">
+    </div>
+    <div class="field">
+      <label>Email</label>
+      <input type="email" placeholder="jane@example.com" value="${state.email}" oninput="state.email=this.value; updateContinueState();">
+    </div>
+    <div class="field">
+      <label>Phone</label>
+      <input type="tel" placeholder="07123 456789" value="${state.phone}" oninput="state.phone=this.value; updateContinueState();">
+    </div>
+  `;
+}
+
+function renderStep8(){
+  const q = calcQuote();
+  const ref = lastRef || "—";
+  return `
+    <div class="confirm-wrap">
+      <div class="confirm-check">✓</div>
+      <h1 class="page-title">Booking confirmed!</h1>
+      <p class="page-sub">We've sent the details to ${state.email||'your email'}. A team member will confirm access arrangements before your clean.</p>
+      <div class="confirm-ref">${ref}</div>
+      <p class="hint" style="margin-top:18px;">Estimated total: ${q?`${fmtMoney(q.min)} – ${fmtMoney(q.max)}`:'—'}</p>
+    </div>
+  `;
+}
+
+const RENDERERS = [renderStep1, renderStep2, renderStep3, renderStep4, renderStep5, renderStep6, renderStep7, renderStep8];
+
+/* ---------- Main render ---------- */
+function render(){
+  document.getElementById("content").innerHTML = RENDERERS[step-1]();
+  document.getElementById("stepLabel").textContent = `Step ${step} of 8`;
+  document.getElementById("backBtn").disabled = (step===1);
+
+  const track = document.getElementById("progressTrack");
+  track.innerHTML = STEP_NAMES.map((_,i)=>{
+    const idx = i+1;
+    let cls = "progress-seg";
+    if(idx < step) cls += " done"; else if(idx === step) cls += " active";
+    return `<div class="${cls}"></div>`;
+  }).join("");
+
+  const stepsRow = document.getElementById("stepsRow");
+  stepsRow.innerHTML = STEP_NAMES.map((name,i)=>{
+    const idx = i+1;
+    let cls = "step-pip";
+    if(idx < step) cls += " done"; else if(idx === step) cls += " active";
+    return `<div class="${cls}"><div class="dot">${idx<step?'✓':idx}</div><div>${name}</div></div>`;
+  }).join("");
+
+  const bottombar = document.getElementById("bottombar");
+  const continueBtn = document.getElementById("continueBtn");
+  if(step===8){
+    bottombar.style.display = "none";
+  } else {
+    bottombar.style.display = "flex";
+    continueBtn.textContent = step===7 ? "Confirm booking →" : "Continue →";
+    updateContinueState();
+  }
+  updateLiveQuote();
+}
+
+function updateContinueState(){
+  document.getElementById("continueBtn").disabled = !canContinue();
+  updateLiveQuote();
+}
+
+render();
+</script>
+</body>
+</html>
